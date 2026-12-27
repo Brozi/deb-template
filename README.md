@@ -61,27 +61,7 @@ Open `.github/workflows/release-deb.yml` and update these sections:
 
 Ensure the script remains executable (`chmod +x scripts/build-upstream.sh`). The reusable workflow automatically checks out the upstream release tag into `upstream/`, pre-installs `ca-certificates`, `dpkg-dev`, `git`, `xz-utils`, and `curl`, and exports `DEB_PACKAGE_NAME`, `DEB_SOURCE_DIR`, `PACKAGE_VERSION`, `RELEASE_TAG`, `DEB_ARCH`, and `DEB_DISTRO`.
 
-#### For Rust packages (default template)
-
-Edit only the settings block near the top of `scripts/build-upstream.sh`:
-
-1. **`BIN_NAME`**: leave as `"${BIN_NAME:-${DEB_PACKAGE_NAME}}"` if the compiled binary matches `package_name`. Otherwise set it explicitly (for example, `BIN_NAME="rg"` for `ripgrep`).
-2. **`RUST_TOOLCHAIN`**: leave as `stable`, or pin a version (for example, `1.85.0`) or `nightly`.
-3. **`APT_PACKAGES`**: uncomment or add any C library `-dev` packages needed at build time (for example, `libssl-dev`, `libgit2-dev`). If a crate links dynamically against one, add the matching runtime library package to `depends:` in `.github/workflows/release-deb.yml`.
-4. **`CARGO_ARGS`**:
-   - Keep `--locked --release` if upstream commits `Cargo.lock`.
-   - Remove `--locked` if upstream does not commit `Cargo.lock`.
-   - For multi-binary Cargo workspaces, add `--bin "${BIN_NAME}"` to avoid compiling unrelated crates.
-   - Add `--features "..."` if non-default features are needed.
-5. **Optional package assets**: uncomment and adjust the `install -Dm644` lines for config templates, `.desktop` files, icons, man pages, or systemd units if upstream includes them. Delete or leave commented any lines your package does not need.
-
-Check the script syntax before committing:
-
-```bash
-bash -n scripts/build-upstream.sh
-```
-
-#### For non-Rust packages
+#### Adjusting the build script
 
 Replace the body of `scripts/build-upstream.sh` while keeping `set -euo pipefail`, checking out/building from `upstream/`, and staging into `${DEB_SOURCE_DIR}`:
 
