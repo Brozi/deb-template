@@ -5,7 +5,7 @@ Starter repository for building and publishing Debian packages (`.deb`) via the 
 It contains only two files that need editing per package:
 
 - [`.github/workflows/release-deb.yml`](.github/workflows/release-deb.yml) — thin caller workflow with triggers, package metadata, and optional overrides.
-- [`scripts/build-upstream.sh`](scripts/build-upstream.sh) — build and staging script (preconfigured as a template for Rust packages built with Cargo; replace the body for other languages).
+- [`scripts/build-upstream.sh`](scripts/build-upstream.sh) — build and staging script.
 
 All matrix parsing, container setup, `/etc/os-release` labeling, `build-local-deb.sh` packaging, checksum verification, and GitHub Release publishing live centrally in `Brozi/make-deb`.
 
