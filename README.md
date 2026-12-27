@@ -2,10 +2,11 @@
 
 Starter repository for building and publishing Debian packages (`.deb`) via the reusable workflow in [`Brozi/make-deb`](https://github.com/Brozi/make-deb).
 
-It contains only two files that need editing per package:
+Files in this template:
 
 - [`.github/workflows/release-deb.yml`](.github/workflows/release-deb.yml) — thin caller workflow with triggers, package metadata, and optional overrides.
-- [`scripts/build-upstream.sh`](scripts/build-upstream.sh) — build and staging script.
+- [`scripts/build-upstream.sh`](scripts/build-upstream.sh) — build and staging script (preconfigured as a template for Rust packages built with Cargo; replace the body for other languages).
+- [`README.package.md`](README.package.md) — end-user README template for the finished package repository (swapped into `README.md` in step 7 after setup is complete).
 
 All matrix parsing, container setup, `/etc/os-release` labeling, `build-local-deb.sh` packaging, checksum verification, and GitHub Release publishing live centrally in `Brozi/make-deb`.
 
@@ -50,7 +51,7 @@ Open `.github/workflows/release-deb.yml` and update these sections:
    - `build_script`: defaults to `"scripts/build-upstream.sh"`.
 
 3. **Optional cleanup:**
-   - Remove the `if: github.repository != 'Brozi/make-deb-template'` line (or leave it—it only skips runs inside the template repo itself).
+   - Remove the `if: github.repository != 'Brozi/deb-template'` line (or leave it—it only skips runs inside the template repo itself).
    - Leave `schedule:` commented out until after your first manual test run passes.
 
 4. **Do not remove:**
@@ -60,8 +61,6 @@ Open `.github/workflows/release-deb.yml` and update these sections:
 ### 4. Configure `scripts/build-upstream.sh`
 
 Ensure the script remains executable (`chmod +x scripts/build-upstream.sh`). The reusable workflow automatically checks out the upstream release tag into `upstream/`, pre-installs `ca-certificates`, `dpkg-dev`, `git`, `xz-utils`, and `curl`, and exports `DEB_PACKAGE_NAME`, `DEB_SOURCE_DIR`, `PACKAGE_VERSION`, `RELEASE_TAG`, `DEB_ARCH`, and `DEB_DISTRO`.
-
-#### Adjusting the build script
 
 Replace the body of `scripts/build-upstream.sh` while keeping `set -euo pipefail`, checking out/building from `upstream/`, and staging into `${DEB_SOURCE_DIR}`:
 
@@ -86,11 +85,7 @@ rm -rf "${DEB_SOURCE_DIR}"
 
 Stage files at their final root-relative paths (for example, `${DEB_SOURCE_DIR}/usr/bin/<name>` installs as `/usr/bin/<name>`). Ensure executables are marked executable, and do not create a `DEBIAN/` directory.
 
-### 5. Replace this `README.md` (optional)
-
-Overwrite this checklist with a short description of your package, its upstream link, and installation instructions (`sudo dpkg -i <pkg>_<version>-1~<distro>_<arch>.deb`).
-
-### 6. Commit, push, and run a manual test
+### 5. Commit, push, and run a manual test
 
 ```bash
 git add .github/workflows/release-deb.yml scripts/build-upstream.sh
@@ -117,7 +112,7 @@ dpkg-deb --contents <app>_<version>-1~<distro>_<arch>.deb
 sha256sum --check <app>_<version>-1~<distro>_<arch>.deb.sha256
 ```
 
-### 7. Enable daily automated checks
+### 6. Enable daily automated checks
 
 Once the manual run succeeds, uncomment the `schedule:` block in `.github/workflows/release-deb.yml` and stagger the cron minute/hour across repositories so they do not all trigger at once:
 
@@ -127,6 +122,29 @@ schedule:
 ```
 
 Commit and push to the default branch. GitHub Actions only runs scheduled workflows from the default branch.
+
+### 7. Swap `README.package.md` into `README.md`
+
+Once setup and testing are finished, replace this setup guide with the package README template:
+
+```bash
+git mv -f README.package.md README.md
+```
+
+Edit the new `README.md` using this checklist before committing:
+
+- **Find and replace:** `<package-name>`, `<bin-name>`, `<your-github-user>`, `<repo-name>`, `<upstream-owner>/<upstream-repo>`, and `<short-description>`.
+- **Trim what doesn't apply:** remove the word "Unofficial" if you also maintain the upstream project; delete or edit the optional bullets under **Package contents**; update **Supported targets** if the package overrides `target_distributions` or uses `default_architectures: "all"` or `"amd64"`.
+- **No source patches line:** edit or remove that sentence if `scripts/build-upstream.sh` modifies upstream files before building.
+- **Private repo caveat:** remove the release/workflow badges if the package repository is private, as Shields and GitHub workflow badges won't render publicly.
+
+Then commit and push:
+
+```bash
+git add README.md
+git commit -m "Replace template guide with package README"
+git push
+```
 
 ## Common troubleshooting
 
